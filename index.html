@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exercici de Sinònims - CFA</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; padding: 20px; }
+        .container { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 600px; text-align: center; }
+        h1 { color: #2c3e50; }
+        input[type="text"] { padding: 10px; width: 80%; margin-bottom: 20px; border: 1px solid #ddd; border-radius: 5px; }
+        button { padding: 10px 20px; background-color: #3498db; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        button:hover { background-color: #2980b9; }
+        .hidden { display: none; }
+        .feedback { margin-top: 15px; font-weight: bold; padding: 10px; border-radius: 5px; }
+        .correct { background-color: #d4edda; color: #155724; }
+        .incorrect { background-color: #f8d7da; color: #721c24; }
+        .stats { margin-top: 20px; text-align: left; border-collapse: collapse; width: 100%; }
+        .stats th, .stats td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        .stats th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Practiquem els Sinònims</h1>
+
+    <div id="setup">
+        <p>Introdueix el teu nom per començar:</p>
+        <input type="text" id="studentName" placeholder="El teu nom aquí...">
+        <br>
+        <button onclick="startQuiz()">Començar Exercici</button>
+    </div>
+
+    <div id="quiz" class="hidden">
+        <p>Pregunta <span id="currentNum">1</span> de 20</p>
+        <h2 id="wordToMatch">Paraula</h2>
+        <p>Escriu un sinònim:</p>
+        <input type="text" id="answerInput" autocomplete="off">
+        <br>
+        <button onclick="checkAnswer()">Validar</button>
+        <div id="feedback" class="feedback hidden"></div>
+        <br>
+        <button id="nextBtn" class="hidden" onclick="nextQuestion()">Següent paraula</button>
+    </div>
+
+    <div id="results" class="hidden">
+        <h2>Resultats Finals</h2>
+        <p id="finalScoreText"></p>
+        <h3>Rànquing de la sessió:</h3>
+        <table class="stats" id="scoreTable">
+            <thead>
+                <tr>
+                    <th>Alumne</th>
+                    <th>Puntuació (sobre 20)</th>
+                </tr>
+            </thead>
+            <tbody id="scoreBody"></tbody>
+        </table>
+        <br>
+        <button onclick="resetApp()">Nou Alumne</button>
+    </div>
+</div>
+
+<script>
+    // Base de dades de 20 paraules amb els seus sinònims acceptats
+    const database = [
+        { word: "Gran", synonyms: ["enorme", "gegant", "immens", "vast"] },
+        { word: "Petit", synonyms: ["xic", "menut", "minúscul"] },
+        { word: "Content", synonyms: ["alegre", "feliç", "satisfet", "gojós"] },
+        { word: "Ràpid", synonyms: ["veloc", "lleuger", "prestat"] },
+        { word: "Trist", synonyms: ["afligit", "penat", "melancòlic"] },
+        { word: "Començar", synonyms: ["iniciar", "engegar", "principiar"] },
+        { word: "Acabar", synonyms: ["terminar", "finalitzar", "cloure"] },
+        { word: "Menjar", synonyms: ["atipar-se", "alimentar-se", "fartar-se"] },
+        { word: "Xerrar", synonyms: ["parlar", "conversar", "raonar"] },
+        { word: "Caminar", synonyms: ["anar", "passejar", "transitar"] },
+        { word: "Bell", synonyms: ["bonic", "guapo", "polit", "hermós"] },
+        { word: "Difícil", synonyms: ["complicat", "ardu", "costós"] },
+        { word: "Fàcil", synonyms: ["senzill", "lleuger"] },
+        { word: "Estimar", synonyms: ["estimar-se", "voler", "amar"] },
+        { word: "Por", synonyms: ["temor", "espant", "pavor"] },
+        { word: "Mirar", synonyms: ["observar", "veure", "contemplar"] },
+        { word: "Aturar", synonyms: ["parar", "detenir", "frenar"] },
+        { word: "Regalar", synonyms: ["obsequiar", "donar", "lliurar"] },
+        { word: "Dormir", synonyms: ["jaure", "reposar", "migdiar"] },
+        { word: "Feina", synonyms: ["treball", "tasca", "quefer"] }
+    ];
+
+    let currentStudent = "";
+    let currentIndex = 0;
+    let score = 0;
+    let rankings = JSON.parse(localStorage.getItem('cfaRankings')) || [];
+
+    function startQuiz() {
+        currentStudent = document.getElementById('studentName').value.trim();
+        if (currentStudent === "") {
+            alert("Si us plau, posa el teu nom.");
+            return;
+        }
+        document.getElementById('setup').classList.add('hidden');
+        document.getElementById('quiz').classList.remove('hidden');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        document.getElementById('feedback').classList.add('hidden');
+        document.getElementById('nextBtn').classList.add('hidden');
+        document.getElementById('answerInput').value = "";
+        document.getElementById('answerInput').disabled = false;
+        
+        document.getElementById('currentNum').innerText = currentIndex + 1;
+        document.getElementById('wordToMatch').innerText = database[currentIndex].word;
+    }
+
+    function checkAnswer() {
+        const userInput = document.getElementById('answerInput').value.trim().toLowerCase();
+        const feedback = document.getElementById('feedback');
+        const correctSynonyms = database[currentIndex].synonyms;
+
+        feedback.classList.remove('hidden', 'correct', 'incorrect');
+        
+        if (correctSynonyms.includes(userInput)) {
+            feedback.innerText = "Correcte!";
+            feedback.classList.add('correct');
+            score++;
+        } else {
+            feedback.innerText = "Incorrecte! El sinònim correcte podria ser: " + correctSynonyms[0];
+            feedback.classList.add('incorrect');
+        }
+
+        document.getElementById('answerInput').disabled = true;
+        document.getElementById('nextBtn').classList.remove('hidden');
+    }
+
+    function nextQuestion() {
+        currentIndex++;
+        if (currentIndex < database.length) {
+            showQuestion();
+        } else {
+            finishQuiz();
+        }
+    }
+
+    function finishQuiz() {
+        document.getElementById('quiz').classList.add('hidden');
+        document.getElementById('results').classList.remove('hidden');
+        document.getElementById('finalScoreText').innerText = `${currentStudent}, has encertat ${score} de 20 paraules.`;
+
+        // Guardar puntuació
+        rankings.push({ name: currentStudent, score: score });
+        localStorage.setItem('cfaRankings', JSON.stringify(rankings));
+        
+        displayRankings();
+    }
+
+    function displayRankings() {
+        const body = document.getElementById('scoreBody');
+        body.innerHTML = "";
+        // Ordenar per puntuació de més alta a més baixa
+        rankings.sort((a, b) => b.score - a.score);
+        rankings.forEach(entry => {
+            let row = `<tr><td>${entry.name}</td><td>${entry.score}</td></tr>`;
+            body.innerHTML += row;
+        });
+    }
+
+    function resetApp() {
+        currentIndex = 0;
+        score = 0;
+        document.getElementById('results').classList.add('hidden');
+        document.getElementById('setup').classList.remove('hidden');
+        document.getElementById('studentName').value = "";
+    }
+</script>
+
+</body>
+</html>
